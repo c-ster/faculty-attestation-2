@@ -1,8 +1,60 @@
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, Globe, Database, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { TrendingUp, Globe, Database, Zap, RefreshCw } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 export const Dashboard = () => {
+  const [totalPapers, setTotalPapers] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [seeding, setSeeding] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    fetchStats();
+  }, []);
+
+  const fetchStats = async () => {
+    try {
+      const { count } = await supabase
+        .from('papers')
+        .select('*', { count: 'exact', head: true });
+      
+      setTotalPapers(count || 0);
+    } catch (error) {
+      console.error('Error fetching stats:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSeedData = async () => {
+    setSeeding(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('seed-data');
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Success",
+        description: `Seeded ${data.papers?.length || 0} research papers`,
+      });
+      
+      fetchStats();
+    } catch (error) {
+      console.error('Error seeding data:', error);
+      toast({
+        title: "Error",
+        description: "Failed to seed sample data",
+        variant: "destructive",
+      });
+    } finally {
+      setSeeding(false);
+    }
+  };
+
   return (
     <section className="py-20 bg-muted/30">
       <div className="container mx-auto px-6">
@@ -12,15 +64,25 @@ export const Dashboard = () => {
             <p className="text-lg text-muted-foreground">
               Real-time analytics across the global atom interferometry landscape
             </p>
+            {totalPapers === 0 && !loading && (
+              <Button 
+                onClick={handleSeedData} 
+                disabled={seeding}
+                className="shadow-quantum"
+              >
+                <RefreshCw className={`h-4 w-4 mr-2 ${seeding ? 'animate-spin' : ''}`} />
+                {seeding ? 'Loading Sample Data...' : 'Load Sample Research Papers'}
+              </Button>
+            )}
           </div>
           
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             <MetricCard
               icon={Database}
               label="Papers Indexed"
-              value="12,847"
-              trend="+234 this week"
-              trendUp
+              value={loading ? "..." : totalPapers.toString()}
+              trend={totalPapers > 0 ? `${totalPapers} total` : "No data yet"}
+              trendUp={totalPapers > 0}
             />
             <MetricCard
               icon={Globe}

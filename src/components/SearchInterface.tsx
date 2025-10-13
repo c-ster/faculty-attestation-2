@@ -1,54 +1,81 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search, SlidersHorizontal, Download, Languages } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
-const mockPapers = [
-  {
-    id: 1,
-    title: "High-Precision Atom Interferometry with Strontium",
-    titleTranslated: "用锶实现高精度原子干涉仪",
-    authors: ["Zhang Wei", "Liu Chen", "Wang Ming"],
-    journal: "Nature Physics",
-    date: "2025-09-15",
-    language: "CN",
-    doi: "10.1038/s41567-025-01234-5",
-    tags: ["Strontium", "Precision Measurement", "Interferometry"],
-    sensitivity: "1.2 × 10⁻¹¹ rad/s",
-    hasDataset: true,
-  },
-  {
-    id: 2,
-    title: "Quantum Sensing Applications in Gravitational Wave Detection",
-    titleTranslated: "重力波検出における量子センシング応用",
-    authors: ["Tanaka Hiroshi", "Yamamoto Kenji"],
-    journal: "Physical Review Letters",
-    date: "2025-08-22",
-    language: "JP",
-    doi: "10.1103/PhysRevLett.135.123456",
-    tags: ["Gravitational Waves", "Quantum Sensing", "Cold Atoms"],
-    sensitivity: "8.5 × 10⁻¹² rad/s",
-    hasDataset: false,
-  },
-  {
-    id: 3,
-    title: "Compact Rubidium Interferometer for Navigation Systems",
-    titleTranslated: "Компактный рубидиевый интерферометр для навигационных систем",
-    authors: ["Petrov Alexei", "Ivanova Svetlana"],
-    journal: "Applied Physics B",
-    date: "2025-10-05",
-    language: "RU",
-    doi: "10.1007/s00340-025-7890-1",
-    tags: ["Rubidium", "Navigation", "Miniaturization"],
-    sensitivity: "3.2 × 10⁻¹⁰ rad/s",
-    hasDataset: true,
-  },
-];
+interface Paper {
+  id: string;
+  title: string;
+  title_translated: string | null;
+  abstract: string | null;
+  language: string;
+  publication_date: string | null;
+  journal: string | null;
+  has_dataset: boolean;
+}
 
 export const SearchInterface = () => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [papers, setPapers] = useState<Paper[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    fetchPapers();
+  }, []);
+
+  const fetchPapers = async () => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('papers')
+        .select('id, title, title_translated, abstract, language, publication_date, journal, has_dataset')
+        .order('publication_date', { ascending: false })
+        .limit(20);
+
+      if (error) throw error;
+      setPapers(data || []);
+    } catch (error) {
+      console.error('Error fetching papers:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load research papers",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSearch = async () => {
+    if (!searchQuery.trim()) {
+      fetchPapers();
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const { data, error } = await supabase.rpc('search_papers', {
+        search_query: searchQuery
+      });
+
+      if (error) throw error;
+      setPapers(data || []);
+    } catch (error) {
+      console.error('Error searching papers:', error);
+      toast({
+        title: "Error",
+        description: "Search failed. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <section className="py-20 bg-background">
@@ -68,9 +95,13 @@ export const SearchInterface = () => {
                 placeholder="Search by methodology, species, sensitivity, or author..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
                 className="pl-10 h-12 text-base"
               />
             </div>
+            <Button size="lg" onClick={handleSearch} disabled={loading}>
+              {loading ? "Searching..." : "Search"}
+            </Button>
             <Button size="lg" variant="outline">
               <SlidersHorizontal className="h-5 w-5" />
             </Button>
@@ -83,65 +114,78 @@ export const SearchInterface = () => {
             <Badge variant="outline">Recent</Badge>
           </div>
           
-          <div className="space-y-4">
-            {mockPapers.map((paper) => (
-              <PaperCard key={paper.id} paper={paper} />
-            ))}
-          </div>
+          {loading ? (
+            <div className="flex justify-center py-12">
+              <div className="text-muted-foreground">Loading research papers...</div>
+            </div>
+          ) : papers.length === 0 ? (
+            <Card className="p-12 text-center">
+              <p className="text-muted-foreground">No papers found. Try a different search query.</p>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {papers.map((paper) => (
+                <PaperCard key={paper.id} paper={paper} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>
   );
 };
 
-const PaperCard = ({ paper }: { paper: typeof mockPapers[0] }) => (
-  <Card className="p-6 hover:shadow-quantum transition-all duration-300 border-border/50">
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-2 flex-1">
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-xs">
-              <Languages className="h-3 w-3 mr-1" />
-              {paper.language}
-            </Badge>
-            {paper.hasDataset && (
-              <Badge variant="secondary" className="text-xs bg-primary/10 text-primary">
-                Dataset Available
+const PaperCard = ({ paper }: { paper: Paper }) => {
+  const languageMap: Record<string, string> = {
+    'en': 'EN', 'cn': 'CN', 'jp': 'JP', 'ru': 'RU',
+    'fr': 'FR', 'de': 'DE', 'sp': 'SP', 'kr': 'KR'
+  };
+
+  return (
+    <Card className="p-6 hover:shadow-quantum transition-all duration-300 border-border/50">
+      <div className="space-y-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-2 flex-1">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="text-xs">
+                <Languages className="h-3 w-3 mr-1" />
+                {languageMap[paper.language] || paper.language.toUpperCase()}
               </Badge>
+              {paper.has_dataset && (
+                <Badge variant="secondary" className="text-xs bg-primary/10 text-primary">
+                  Dataset Available
+                </Badge>
+              )}
+            </div>
+            <h3 className="text-xl font-semibold text-foreground leading-tight">
+              {paper.title}
+            </h3>
+            {paper.title_translated && (
+              <p className="text-sm text-muted-foreground italic">
+                {paper.title_translated}
+              </p>
             )}
           </div>
-          <h3 className="text-xl font-semibold text-foreground leading-tight">
-            {paper.title}
-          </h3>
-          <p className="text-sm text-muted-foreground italic">
-            {paper.titleTranslated}
+          <Button size="sm" variant="ghost">
+            <Download className="h-4 w-4" />
+          </Button>
+        </div>
+        
+        {paper.abstract && (
+          <p className="text-sm text-muted-foreground line-clamp-2">
+            {paper.abstract}
           </p>
-        </div>
-        <Button size="sm" variant="ghost">
-          <Download className="h-4 w-4" />
-        </Button>
-      </div>
-      
-      <div className="flex flex-wrap gap-2">
-        {paper.tags.map((tag) => (
-          <Badge key={tag} variant="outline" className="text-xs">
-            {tag}
-          </Badge>
-        ))}
-      </div>
-      
-      <div className="flex items-center justify-between text-sm text-muted-foreground pt-2 border-t">
-        <div className="space-y-1">
-          <p className="font-medium">{paper.authors.join(", ")}</p>
-          <p>
-            {paper.journal} • {new Date(paper.date).toLocaleDateString()}
-          </p>
-        </div>
-        <div className="text-right">
-          <p className="text-xs font-medium text-primary">Sensitivity</p>
-          <p className="text-sm font-mono">{paper.sensitivity}</p>
+        )}
+        
+        <div className="flex items-center justify-between text-sm text-muted-foreground pt-2 border-t">
+          <div className="space-y-1">
+            {paper.journal && <p className="font-medium">{paper.journal}</p>}
+            {paper.publication_date && (
+              <p>Published: {new Date(paper.publication_date).toLocaleDateString()}</p>
+            )}
+          </div>
         </div>
       </div>
-    </div>
-  </Card>
-);
+    </Card>
+  );
+};
