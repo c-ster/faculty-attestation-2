@@ -1,9 +1,14 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Database, Github } from "lucide-react";
+import { Database, Github, Sparkles } from "lucide-react";
+import { WhatIfMode } from "./WhatIfMode";
 
 export const Navbar = () => {
+  const [showWhatIf, setShowWhatIf] = useState(false);
+  
   return (
-    <nav className="fixed top-0 w-full z-50 bg-background/80 backdrop-blur-lg border-b border-border/50">
+    <>
+      <nav className="fixed top-0 w-full z-50 bg-background/80 backdrop-blur-lg border-b border-border/50">
       <div className="container mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -32,6 +37,15 @@ export const Navbar = () => {
           </div>
           
           <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowWhatIf(true)}
+              className="border-primary/30 hover:border-primary/50 hover:bg-primary/10"
+            >
+              <Sparkles className="h-4 w-4 mr-2" />
+              What-If Mode
+            </Button>
             <Button variant="ghost" size="sm">
               <Github className="h-4 w-4" />
             </Button>
@@ -40,5 +54,7 @@ export const Navbar = () => {
         </div>
       </div>
     </nav>
+    {showWhatIf && <WhatIfMode onClose={() => setShowWhatIf(false)} />}
+    </>
   );
 };
