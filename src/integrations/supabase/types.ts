@@ -14,16 +14,314 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      authors: {
+        Row: {
+          created_at: string | null
+          email: string | null
+          id: string
+          institution: string | null
+          name: string
+        }
+        Insert: {
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          institution?: string | null
+          name: string
+        }
+        Update: {
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          institution?: string | null
+          name?: string
+        }
+        Relationships: []
+      }
+      citations: {
+        Row: {
+          cited_paper_id: string
+          citing_paper_id: string
+        }
+        Insert: {
+          cited_paper_id: string
+          citing_paper_id: string
+        }
+        Update: {
+          cited_paper_id?: string
+          citing_paper_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "citations_cited_paper_id_fkey"
+            columns: ["cited_paper_id"]
+            isOneToOne: false
+            referencedRelation: "papers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "citations_citing_paper_id_fkey"
+            columns: ["citing_paper_id"]
+            isOneToOne: false
+            referencedRelation: "papers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      keywords: {
+        Row: {
+          created_at: string | null
+          id: string
+          keyword: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          keyword: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          keyword?: string
+        }
+        Relationships: []
+      }
+      methodologies: {
+        Row: {
+          atomic_species: Database["public"]["Enums"]["atomic_species"] | null
+          created_at: string | null
+          id: string
+          interferometer_type:
+            | Database["public"]["Enums"]["interferometer_type"]
+            | null
+          interrogation_time_ms: number | null
+          paper_id: string | null
+          sensitivity_rad_per_s: string | null
+          setup_details: Json | null
+        }
+        Insert: {
+          atomic_species?: Database["public"]["Enums"]["atomic_species"] | null
+          created_at?: string | null
+          id?: string
+          interferometer_type?:
+            | Database["public"]["Enums"]["interferometer_type"]
+            | null
+          interrogation_time_ms?: number | null
+          paper_id?: string | null
+          sensitivity_rad_per_s?: string | null
+          setup_details?: Json | null
+        }
+        Update: {
+          atomic_species?: Database["public"]["Enums"]["atomic_species"] | null
+          created_at?: string | null
+          id?: string
+          interferometer_type?:
+            | Database["public"]["Enums"]["interferometer_type"]
+            | null
+          interrogation_time_ms?: number | null
+          paper_id?: string | null
+          sensitivity_rad_per_s?: string | null
+          setup_details?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "methodologies_paper_id_fkey"
+            columns: ["paper_id"]
+            isOneToOne: false
+            referencedRelation: "papers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      paper_authors: {
+        Row: {
+          author_id: string
+          author_order: number | null
+          paper_id: string
+        }
+        Insert: {
+          author_id: string
+          author_order?: number | null
+          paper_id: string
+        }
+        Update: {
+          author_id?: string
+          author_order?: number | null
+          paper_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paper_authors_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "authors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paper_authors_paper_id_fkey"
+            columns: ["paper_id"]
+            isOneToOne: false
+            referencedRelation: "papers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      paper_keywords: {
+        Row: {
+          keyword_id: string
+          paper_id: string
+        }
+        Insert: {
+          keyword_id: string
+          paper_id: string
+        }
+        Update: {
+          keyword_id?: string
+          paper_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paper_keywords_keyword_id_fkey"
+            columns: ["keyword_id"]
+            isOneToOne: false
+            referencedRelation: "keywords"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paper_keywords_paper_id_fkey"
+            columns: ["paper_id"]
+            isOneToOne: false
+            referencedRelation: "papers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      papers: {
+        Row: {
+          abstract: string | null
+          abstract_translated: string | null
+          arxiv_id: string | null
+          created_at: string | null
+          doi: string | null
+          has_dataset: boolean | null
+          id: string
+          journal: string | null
+          language: Database["public"]["Enums"]["language_code"]
+          publication_date: string | null
+          source_url: string | null
+          title: string
+          title_translated: string | null
+          translation_confidence: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          abstract?: string | null
+          abstract_translated?: string | null
+          arxiv_id?: string | null
+          created_at?: string | null
+          doi?: string | null
+          has_dataset?: boolean | null
+          id?: string
+          journal?: string | null
+          language?: Database["public"]["Enums"]["language_code"]
+          publication_date?: string | null
+          source_url?: string | null
+          title: string
+          title_translated?: string | null
+          translation_confidence?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          abstract?: string | null
+          abstract_translated?: string | null
+          arxiv_id?: string | null
+          created_at?: string | null
+          doi?: string | null
+          has_dataset?: boolean | null
+          id?: string
+          journal?: string | null
+          language?: Database["public"]["Enums"]["language_code"]
+          publication_date?: string | null
+          source_url?: string | null
+          title?: string
+          title_translated?: string | null
+          translation_confidence?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      scraping_jobs: {
+        Row: {
+          completed_at: string | null
+          errors: Json | null
+          id: string
+          papers_found: number | null
+          source: string
+          started_at: string | null
+          status: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          errors?: Json | null
+          id?: string
+          papers_found?: number | null
+          source: string
+          started_at?: string | null
+          status?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          errors?: Json | null
+          id?: string
+          papers_found?: number | null
+          source?: string
+          started_at?: string | null
+          status?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      search_papers: {
+        Args: {
+          filter_date_from?: string
+          filter_date_to?: string
+          filter_has_dataset?: boolean
+          filter_language?: Database["public"]["Enums"]["language_code"]
+          search_query?: string
+        }
+        Returns: {
+          abstract: string
+          has_dataset: boolean
+          id: string
+          journal: string
+          language: Database["public"]["Enums"]["language_code"]
+          publication_date: string
+          title: string
+          title_translated: string
+        }[]
+      }
     }
     Enums: {
-      [_ in never]: never
+      atomic_species:
+        | "rubidium_87"
+        | "cesium_133"
+        | "strontium_87"
+        | "ytterbium_171"
+        | "potassium_39"
+        | "sodium_23"
+        | "other"
+      interferometer_type:
+        | "mach_zehnder"
+        | "ramsey_borde"
+        | "raman"
+        | "bragg"
+        | "atom_chip"
+        | "other"
+      language_code: "en" | "cn" | "jp" | "ru" | "fr" | "de" | "sp" | "kr"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +448,25 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      atomic_species: [
+        "rubidium_87",
+        "cesium_133",
+        "strontium_87",
+        "ytterbium_171",
+        "potassium_39",
+        "sodium_23",
+        "other",
+      ],
+      interferometer_type: [
+        "mach_zehnder",
+        "ramsey_borde",
+        "raman",
+        "bragg",
+        "atom_chip",
+        "other",
+      ],
+      language_code: ["en", "cn", "jp", "ru", "fr", "de", "sp", "kr"],
+    },
   },
 } as const
