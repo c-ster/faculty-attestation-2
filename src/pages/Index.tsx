@@ -6,6 +6,7 @@ import { Dashboard } from "@/components/Dashboard";
 import { ScrapingControl } from "@/components/ScrapingControl";
 import { ScrapingJobsList } from "@/components/ScrapingJobsList";
 import { Footer } from "@/components/Footer";
+import { SourceConfiguration } from "@/components/SourceConfiguration";
 
 const Index = () => {
   return (
@@ -25,6 +26,7 @@ const Index = () => {
         <section id="scraping" className="py-16 px-4">
           <div className="container max-w-6xl mx-auto space-y-6">
             <h2 className="text-3xl font-bold text-center mb-8">Data Collection</h2>
+            <SourceConfiguration />
             <ScrapingControl />
             <ScrapingJobsList />
           </div>

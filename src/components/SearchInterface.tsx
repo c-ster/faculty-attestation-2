@@ -106,8 +106,29 @@ export const SearchInterface = () => {
 
     try {
       setLoading(true);
-      const { data, error } = await supabase.rpc('search_papers', {
-        search_query: searchQuery
+      
+      // Generate embedding for search query
+      const { data: embeddingData, error: embeddingError } = await supabase.functions.invoke(
+        'generate-embedding',
+        { body: { text: searchQuery } }
+      );
+
+      if (embeddingError || !embeddingData?.embedding) {
+        console.error('Embedding generation failed, falling back to text search:', embeddingError);
+        // Fallback to basic text search
+        const { data, error } = await supabase.rpc('search_papers', {
+          search_query: searchQuery
+        });
+        if (error) throw error;
+        setPapers(data || []);
+        return;
+      }
+
+      // Use semantic search with embedding
+      const { data, error } = await supabase.rpc('search_papers_semantic', {
+        query_embedding: embeddingData.embedding,
+        match_threshold: 0.6,
+        match_count: 20
       });
 
       if (error) throw error;

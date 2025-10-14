@@ -1,1 +1,13 @@
 project_id = "smiamvzofnyxqzxhnlns"
+
+[functions.scrape-papers]
+verify_jwt = false
+
+[functions.seed-data]
+verify_jwt = false
+
+[functions.what-if-chat]
+verify_jwt = false
+
+[functions.generate-embedding]
+verify_jwt = false

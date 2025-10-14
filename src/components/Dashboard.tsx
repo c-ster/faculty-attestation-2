@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { TrendingUp, Globe, Database, Zap, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { TrendChart } from "./analytics/TrendChart";
+import { MethodologyDistribution } from "./analytics/MethodologyDistribution";
+import { LanguageDistribution } from "./analytics/LanguageDistribution";
 
 export const Dashboard = () => {
   const [totalPapers, setTotalPapers] = useState(0);
@@ -105,27 +108,13 @@ export const Dashboard = () => {
             />
           </div>
           
-          <div className="grid lg:grid-cols-2 gap-6">
-            <Card className="p-6 space-y-4 shadow-card">
-              <h3 className="text-xl font-semibold">Trending Methodologies</h3>
-              <div className="space-y-3">
-                <TrendBar label="Strontium Interferometry" percentage={85} color="bg-primary" />
-                <TrendBar label="Compact Navigation Systems" percentage={68} color="bg-accent" />
-                <TrendBar label="Gravitational Wave Detection" percentage={52} color="bg-primary-glow" />
-                <TrendBar label="Rubidium Clock Applications" percentage={45} color="bg-muted-foreground" />
-              </div>
-            </Card>
-            
-            <Card className="p-6 space-y-4 shadow-card">
-              <h3 className="text-xl font-semibold">Geographic Distribution</h3>
-              <div className="space-y-3">
-                <GeographicBar label="China" count="3,421" percentage={27} />
-                <GeographicBar label="United States" count="2,894" percentage={23} />
-                <GeographicBar label="Japan" count="2,156" percentage={17} />
-                <GeographicBar label="Germany" count="1,823" percentage={14} />
-                <GeographicBar label="France" count="1,447" percentage={11} />
-              </div>
-            </Card>
+          <div className="grid lg:grid-cols-2 gap-6 mb-6">
+            <TrendChart />
+            <LanguageDistribution />
+          </div>
+
+          <div className="mb-6">
+            <MethodologyDistribution />
           </div>
           
           <Card className="p-6 shadow-card">
