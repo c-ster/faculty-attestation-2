@@ -39,6 +39,27 @@ serve(async (req) => {
 
     console.log('Starting scrape job:', job.id, 'for source:', source);
 
+    // Load source-specific config (keywords, etc.) to focus scraping
+    const { data: sourceRows } = await supabase
+      .from('scraping_sources')
+      .select('config')
+      .eq('base_url', source)
+      .limit(1);
+
+    const sourceConfig = Array.isArray(sourceRows) && sourceRows.length > 0 ? (sourceRows[0] as any)?.config : null;
+    const effectiveKeywords: string[] = Array.isArray(sourceConfig?.keywords) && sourceConfig.keywords.length
+      ? sourceConfig.keywords
+      : [
+          'atom interferometry',
+          'atom interferometer',
+          'cold atom interferometry',
+          'quantum interferometry',
+          'matter-wave interferometry',
+          'Bose-Einstein condensate interferometer'
+        ];
+    console.log('Keyword filter active:', effectiveKeywords);
+    let filteredOutCount = 0;
+
     // Start Firecrawl scraping
     const crawlResponse = await fetch('https://api.firecrawl.dev/v1/crawl', {
       method: 'POST',
@@ -102,6 +123,14 @@ serve(async (req) => {
             // Extract abstract (typically after "Abstract" heading)
             const abstractMatch = content.match(/##?\s*Abstract\s*\n+([^\n#]+)/i);
             const abstract = abstractMatch ? abstractMatch[1].trim() : content.substring(0, 500);
+
+            // Keyword relevance filtering (focus on atom interferometry and configured terms)
+            const combinedForFilter = `${title} ${abstract}`.toLowerCase();
+            const matchesKeywords = (effectiveKeywords || []).some((k: string) => combinedForFilter.includes(String(k).toLowerCase()));
+            if (!matchesKeywords) {
+              filteredOutCount++;
+              continue; // Skip non-relevant pages
+            }
 
             // Detect language (simple check for non-ASCII characters)
             const hasNonAscii = /[^\x00-\x7F]/.test(title + abstract);
@@ -199,7 +228,9 @@ serve(async (req) => {
             success: true,
             jobId: job.id,
             papersFound: papersInserted,
-            message: `Successfully scraped and inserted ${papersInserted} papers`
+            filteredOut: filteredOutCount,
+            keywords: effectiveKeywords,
+            message: `Inserted ${papersInserted} papers (filtered ${filteredOutCount} by keywords)`
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
