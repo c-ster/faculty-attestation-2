@@ -3,6 +3,8 @@ import { Hero } from "@/components/Hero";
 import { Features } from "@/components/Features";
 import { SearchInterface } from "@/components/SearchInterface";
 import { Dashboard } from "@/components/Dashboard";
+import { ScrapingControl } from "@/components/ScrapingControl";
+import { ScrapingJobsList } from "@/components/ScrapingJobsList";
 import { Footer } from "@/components/Footer";
 
 const Index = () => {
@@ -19,6 +21,13 @@ const Index = () => {
         </section>
         <section id="dashboard">
           <Dashboard />
+        </section>
+        <section id="scraping" className="py-16 px-4">
+          <div className="container max-w-6xl mx-auto space-y-6">
+            <h2 className="text-3xl font-bold text-center mb-8">Data Collection</h2>
+            <ScrapingControl />
+            <ScrapingJobsList />
+          </div>
         </section>
       </main>
       <Footer />
