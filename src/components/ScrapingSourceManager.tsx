@@ -5,7 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Play } from "lucide-react";
 
 interface ScrapingSource {
   id: string;
@@ -20,6 +20,7 @@ export const ScrapingSourceManager = () => {
   const [sources, setSources] = useState<ScrapingSource[]>([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [scraping, setScraping] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -70,6 +71,58 @@ export const ScrapingSourceManager = () => {
     }
   };
 
+  const handleScrapeAll = async () => {
+    setScraping(true);
+    const enabledSources = sources.filter(s => s.enabled);
+    
+    if (enabledSources.length === 0) {
+      toast({
+        title: "No sources enabled",
+        description: "Please enable at least one source first",
+        variant: "destructive",
+      });
+      setScraping(false);
+      return;
+    }
+
+    try {
+      toast({
+        title: "Scraping started",
+        description: `Starting to scrape from ${enabledSources.length} source(s)`,
+      });
+
+      for (const source of enabledSources) {
+        try {
+          const { error } = await supabase.functions.invoke('scrape-papers', {
+            body: { source: source.base_url }
+          });
+          
+          if (error) {
+            console.error(`Error scraping ${source.name}:`, error);
+          }
+        } catch (err) {
+          console.error(`Error scraping ${source.name}:`, err);
+        }
+      }
+
+      toast({
+        title: "Scraping initiated",
+        description: "Check the scraping jobs list for progress",
+      });
+      
+      fetchSources();
+    } catch (error) {
+      console.error('Error during scraping:', error);
+      toast({
+        title: "Error",
+        description: "Failed to start scraping",
+        variant: "destructive",
+      });
+    } finally {
+      setScraping(false);
+    }
+  };
+
   return (
     <Card className="p-6 space-y-6">
       <div className="flex items-center justify-between">
@@ -79,14 +132,24 @@ export const ScrapingSourceManager = () => {
             Configure which sources to scrape for research papers
           </p>
         </div>
-        <Button 
-          onClick={handleGenerateEmbeddings}
-          disabled={generating}
-          variant="outline"
-        >
-          <RefreshCw className={`h-4 w-4 mr-2 ${generating ? 'animate-spin' : ''}`} />
-          {generating ? 'Generating...' : 'Generate Embeddings'}
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            onClick={handleScrapeAll}
+            disabled={scraping}
+            variant="default"
+          >
+            <Play className={`h-4 w-4 mr-2 ${scraping ? 'animate-pulse' : ''}`} />
+            {scraping ? 'Scraping...' : 'Scrape All Enabled'}
+          </Button>
+          <Button 
+            onClick={handleGenerateEmbeddings}
+            disabled={generating}
+            variant="outline"
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${generating ? 'animate-spin' : ''}`} />
+            {generating ? 'Generating...' : 'Generate Embeddings'}
+          </Button>
+        </div>
       </div>
 
       {loading ? (
