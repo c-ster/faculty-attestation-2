@@ -203,6 +203,7 @@ export type Database = {
           arxiv_id: string | null
           created_at: string | null
           doi: string | null
+          embedding: string | null
           has_dataset: boolean | null
           id: string
           journal: string | null
@@ -220,6 +221,7 @@ export type Database = {
           arxiv_id?: string | null
           created_at?: string | null
           doi?: string | null
+          embedding?: string | null
           has_dataset?: boolean | null
           id?: string
           journal?: string | null
@@ -237,6 +239,7 @@ export type Database = {
           arxiv_id?: string | null
           created_at?: string | null
           doi?: string | null
+          embedding?: string | null
           has_dataset?: boolean | null
           id?: string
           journal?: string | null
@@ -280,11 +283,100 @@ export type Database = {
         }
         Relationships: []
       }
+      scraping_sources: {
+        Row: {
+          base_url: string
+          config: Json | null
+          created_at: string | null
+          enabled: boolean | null
+          id: string
+          last_scraped_at: string | null
+          name: string
+          papers_count: number | null
+        }
+        Insert: {
+          base_url: string
+          config?: Json | null
+          created_at?: string | null
+          enabled?: boolean | null
+          id?: string
+          last_scraped_at?: string | null
+          name: string
+          papers_count?: number | null
+        }
+        Update: {
+          base_url?: string
+          config?: Json | null
+          created_at?: string | null
+          enabled?: boolean | null
+          id?: string
+          last_scraped_at?: string | null
+          name?: string
+          papers_count?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      binary_quantize: {
+        Args: { "": string } | { "": unknown }
+        Returns: unknown
+      }
+      halfvec_avg: {
+        Args: { "": number[] }
+        Returns: unknown
+      }
+      halfvec_out: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      halfvec_send: {
+        Args: { "": unknown }
+        Returns: string
+      }
+      halfvec_typmod_in: {
+        Args: { "": unknown[] }
+        Returns: number
+      }
+      hnsw_bit_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      hnsw_halfvec_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      hnsw_sparsevec_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      hnswhandler: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      ivfflat_bit_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      ivfflat_halfvec_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      ivfflathandler: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      l2_norm: {
+        Args: { "": unknown } | { "": unknown }
+        Returns: number
+      }
+      l2_normalize: {
+        Args: { "": string } | { "": unknown } | { "": unknown }
+        Returns: unknown
+      }
       search_papers: {
         Args: {
           filter_date_from?: string
@@ -303,6 +395,61 @@ export type Database = {
           title: string
           title_translated: string
         }[]
+      }
+      search_papers_semantic: {
+        Args: {
+          match_count?: number
+          match_threshold?: number
+          query_embedding: string
+        }
+        Returns: {
+          abstract: string
+          abstract_translated: string
+          has_dataset: boolean
+          id: string
+          journal: string
+          language: Database["public"]["Enums"]["language_code"]
+          publication_date: string
+          similarity: number
+          title: string
+          title_translated: string
+        }[]
+      }
+      sparsevec_out: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      sparsevec_send: {
+        Args: { "": unknown }
+        Returns: string
+      }
+      sparsevec_typmod_in: {
+        Args: { "": unknown[] }
+        Returns: number
+      }
+      vector_avg: {
+        Args: { "": number[] }
+        Returns: string
+      }
+      vector_dims: {
+        Args: { "": string } | { "": unknown }
+        Returns: number
+      }
+      vector_norm: {
+        Args: { "": string }
+        Returns: number
+      }
+      vector_out: {
+        Args: { "": string }
+        Returns: unknown
+      }
+      vector_send: {
+        Args: { "": string }
+        Returns: string
+      }
+      vector_typmod_in: {
+        Args: { "": unknown[] }
+        Returns: number
       }
     }
     Enums: {
