@@ -1,20 +1,31 @@
 import { useState, useEffect } from "react";
-import { Search, SlidersHorizontal, Download, Languages } from "lucide-react";
+import { Search, SlidersHorizontal, Download, Languages, FileText, FileJson, FileCode } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { exportToCSV, exportToBibTeX, exportToJSON } from "@/utils/exportUtils";
 
 interface Paper {
   id: string;
   title: string;
   title_translated: string | null;
   abstract: string | null;
+  abstract_translated?: string | null;
   language: string;
   publication_date: string | null;
   journal: string | null;
+  doi?: string | null;
+  arxiv_id?: string | null;
+  source_url?: string | null;
   has_dataset: boolean;
 }
 
@@ -33,7 +44,7 @@ export const SearchInterface = () => {
       setLoading(true);
       const { data, error } = await supabase
         .from('papers')
-        .select('id, title, title_translated, abstract, language, publication_date, journal, has_dataset')
+        .select('id, title, title_translated, abstract, abstract_translated, language, publication_date, journal, doi, arxiv_id, source_url, has_dataset')
         .order('publication_date', { ascending: false })
         .limit(20);
 
@@ -48,6 +59,42 @@ export const SearchInterface = () => {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleExport = (format: 'csv' | 'bibtex' | 'json') => {
+    if (papers.length === 0) {
+      toast({
+        title: "No data to export",
+        description: "Please search for papers first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      switch (format) {
+        case 'csv':
+          exportToCSV(papers);
+          break;
+        case 'bibtex':
+          exportToBibTeX(papers);
+          break;
+        case 'json':
+          exportToJSON(papers);
+          break;
+      }
+      
+      toast({
+        title: "Export successful",
+        description: `Exported ${papers.length} papers as ${format.toUpperCase()}`,
+      });
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description: "An error occurred while exporting",
+        variant: "destructive",
+      });
     }
   };
 
@@ -102,6 +149,28 @@ export const SearchInterface = () => {
             <Button size="lg" onClick={handleSearch} disabled={loading}>
               {loading ? "Searching..." : "Search"}
             </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="lg" variant="outline" disabled={papers.length === 0}>
+                  <Download className="h-5 w-5 mr-2" />
+                  Export
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem onClick={() => handleExport('csv')}>
+                  <FileText className="h-4 w-4 mr-2" />
+                  Export as CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport('bibtex')}>
+                  <FileCode className="h-4 w-4 mr-2" />
+                  Export as BibTeX
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport('json')}>
+                  <FileJson className="h-4 w-4 mr-2" />
+                  Export as JSON
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button size="lg" variant="outline">
               <SlidersHorizontal className="h-5 w-5" />
             </Button>
