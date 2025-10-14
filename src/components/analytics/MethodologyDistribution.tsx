@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { supabase } from "@/integrations/supabase/client";
 
 interface MethodologyData {
   type: string;
@@ -20,20 +20,23 @@ export const MethodologyDistribution = () => {
     try {
       const { data: methodologies, error } = await supabase
         .from('methodologies')
-        .select('interferometer_type');
+        .select('interferometer_type, atomic_species');
 
       if (error) throw error;
 
-      // Count by interferometer type
-      const grouped = methodologies?.reduce((acc: Record<string, number>, method) => {
+      const typeCounts = new Map<string, number>();
+      methodologies?.forEach(method => {
         if (method.interferometer_type) {
-          acc[method.interferometer_type] = (acc[method.interferometer_type] || 0) + 1;
+          const count = typeCounts.get(method.interferometer_type) || 0;
+          typeCounts.set(method.interferometer_type, count + 1);
         }
-        return acc;
-      }, {});
+      });
 
-      const chartData = Object.entries(grouped || {})
-        .map(([type, count]) => ({ type, count }))
+      const chartData: MethodologyData[] = Array.from(typeCounts.entries())
+        .map(([type, count]) => ({
+          type: type.replace('_', ' ').toUpperCase(),
+          count,
+        }))
         .sort((a, b) => b.count - a.count);
 
       setData(chartData);
@@ -44,40 +47,35 @@ export const MethodologyDistribution = () => {
     }
   };
 
-  if (loading) {
-    return <Card className="p-6"><div className="text-muted-foreground">Loading methodology data...</div></Card>;
-  }
-
   return (
-    <Card className="p-6">
-      <h3 className="text-lg font-semibold mb-4">Interferometer Types</h3>
-      <ResponsiveContainer width="100%" height={300}>
-        <BarChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-          <XAxis 
-            dataKey="type" 
-            className="text-xs"
-            tick={{ fill: 'hsl(var(--foreground))' }}
-          />
-          <YAxis 
-            className="text-xs"
-            tick={{ fill: 'hsl(var(--foreground))' }}
-          />
-          <Tooltip 
-            contentStyle={{ 
-              backgroundColor: 'hsl(var(--background))',
-              border: '1px solid hsl(var(--border))',
-              borderRadius: '6px'
-            }}
-          />
-          <Legend />
-          <Bar 
-            dataKey="count" 
-            fill="hsl(var(--primary))" 
-            name="Papers"
-          />
-        </BarChart>
-      </ResponsiveContainer>
+    <Card className="p-6 shadow-card">
+      <h3 className="text-xl font-semibold mb-4">Interferometer Types</h3>
+      {loading ? (
+        <div className="h-64 flex items-center justify-center text-muted-foreground">
+          Loading methodology data...
+        </div>
+      ) : data.length === 0 ? (
+        <div className="h-64 flex items-center justify-center text-muted-foreground">
+          No methodology data available
+        </div>
+      ) : (
+        <ResponsiveContainer width="100%" height={300}>
+          <BarChart data={data}>
+            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+            <XAxis dataKey="type" className="text-xs" />
+            <YAxis className="text-xs" />
+            <Tooltip 
+              contentStyle={{ 
+                backgroundColor: 'hsl(var(--background))',
+                border: '1px solid hsl(var(--border))',
+                borderRadius: '8px'
+              }}
+            />
+            <Legend />
+            <Bar dataKey="count" fill="hsl(var(--primary))" name="Papers" />
+          </BarChart>
+        </ResponsiveContainer>
+      )}
     </Card>
   );
 };
