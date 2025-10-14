@@ -145,24 +145,39 @@ serve(async (req) => {
               }
             }
 
-            // Insert paper into database
-            const { error: insertError } = await supabase
-              .from('papers')
-              .insert({
-                title,
-                title_translated: titleTranslated,
-                abstract,
-                abstract_translated: abstractTranslated,
-                language,
-                source_url: page.url,
-                has_dataset: content.toLowerCase().includes('dataset') || content.toLowerCase().includes('data availability'),
-                journal: metadata.siteName || null,
-              });
+            // Insert paper into database with enum-safe language handling
+            const payload = {
+              title,
+              title_translated: titleTranslated,
+              abstract,
+              abstract_translated: abstractTranslated,
+              language,
+              source_url: page.url,
+              has_dataset: content.toLowerCase().includes('dataset') || content.toLowerCase().includes('data availability'),
+              journal: metadata.siteName || null,
+            };
 
-            if (!insertError) {
-              papersInserted++;
-            } else {
+            let insertOk = false;
+            let { error: insertError } = await supabase.from('papers').insert(payload);
+            if (insertError) {
               console.error('Error inserting paper:', insertError);
+              const msg = (insertError as any)?.message || '';
+              if (msg.includes('invalid input value for enum language_code')) {
+                console.log('Retrying insert with language="en" due to enum mismatch');
+                const fallbackPayload = { ...payload, language: 'en' };
+                const { error: retryError } = await supabase.from('papers').insert(fallbackPayload);
+                if (retryError) {
+                  console.error('Retry insert also failed:', retryError);
+                } else {
+                  insertOk = true;
+                }
+              }
+            } else {
+              insertOk = true;
+            }
+
+            if (insertOk) {
+              papersInserted++;
             }
           } catch (pageError) {
             console.error('Error processing page:', pageError);
