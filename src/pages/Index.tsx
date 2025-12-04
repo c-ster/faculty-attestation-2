@@ -1,6 +1,7 @@
 import { Navbar } from "@/components/Navbar";
 import { Hero } from "@/components/Hero";
 import { Features } from "@/components/Features";
+import { InteractiveInterferometer } from "@/components/InteractiveInterferometer";
 import { SearchInterface } from "@/components/SearchInterface";
 import { Dashboard } from "@/components/Dashboard";
 import { ScrapingControl } from "@/components/ScrapingControl";
@@ -17,6 +18,9 @@ const Index = () => {
         <Hero />
         <section id="features">
           <Features />
+        </section>
+        <section id="interferometer">
+          <InteractiveInterferometer />
         </section>
         <section id="search">
           <SearchInterface />
