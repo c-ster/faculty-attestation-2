@@ -1,4 +1,4 @@
-# Welcome to your Lovable project
+# Welcome to your Lovable project (This was the starting point - today all of the code resides in Claude Code)
 
 ## Project info
 
