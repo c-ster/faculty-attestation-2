@@ -1,35 +1,53 @@
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Search, Clock, CheckCircle, XCircle } from 'lucide-react'
+import { Plus, Search, Clock, CheckCircle, XCircle, RefreshCw } from 'lucide-react'
+import { supabase } from '../integrations/supabase/client'
 
-// Mock data for demonstration
-const mockCredentials = [
-  {
-    id: '1',
-    facultyName: 'Dr. Jane Smith',
-    credentialType: 'Ph.D. in Computer Science',
-    institution: 'MIT',
-    status: 'verified',
-    submittedDate: '2024-01-15',
-  },
-  {
-    id: '2',
-    facultyName: 'Prof. John Doe',
-    credentialType: 'Teaching Certification',
-    institution: 'Stanford University',
-    status: 'pending',
-    submittedDate: '2024-01-18',
-  },
-  {
-    id: '3',
-    facultyName: 'Dr. Emily Chen',
-    credentialType: 'Medical License',
-    institution: 'Johns Hopkins',
-    status: 'rejected',
-    submittedDate: '2024-01-10',
-  },
-]
+type Credential = {
+  id: string
+  faculty_name: string
+  credential_type: string
+  institution: string
+  issuing_body: string
+  status: 'pending' | 'approved' | 'rejected'
+  created_at: string
+}
 
 export function Dashboard() {
+  const [credentials, setCredentials] = useState<Credential[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const fetchCredentials = async () => {
+    setLoading(true)
+    setError(null)
+
+    try {
+      const { data, error: fetchError } = await supabase
+        .from('credentials')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(10)
+
+      if (fetchError) throw fetchError
+      setCredentials(data || [])
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch credentials')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchCredentials()
+  }, [])
+
+  const stats = {
+    total: credentials.length,
+    approved: credentials.filter(c => c.status === 'approved').length,
+    pending: credentials.filter(c => c.status === 'pending').length,
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
@@ -38,6 +56,14 @@ export function Dashboard() {
           <p className="text-gray-600">Manage and track faculty credential attestations</p>
         </div>
         <div className="flex gap-3">
+          <button
+            onClick={fetchCredentials}
+            disabled={loading}
+            className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
           <Link
             to="/verify"
             className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
@@ -59,70 +85,92 @@ export function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <StatCard
           label="Total Credentials"
-          value="24"
+          value={stats.total.toString()}
           icon={<Clock className="h-5 w-5 text-blue-600" />}
         />
         <StatCard
-          label="Verified"
-          value="18"
+          label="Approved"
+          value={stats.approved.toString()}
           icon={<CheckCircle className="h-5 w-5 text-green-600" />}
         />
         <StatCard
           label="Pending Review"
-          value="6"
+          value={stats.pending.toString()}
           icon={<Clock className="h-5 w-5 text-yellow-600" />}
         />
       </div>
+
+      {/* Error Message */}
+      {error && (
+        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700">
+          <p className="font-medium">Error loading credentials</p>
+          <p className="text-sm">{error}</p>
+        </div>
+      )}
 
       {/* Credentials Table */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900">Recent Submissions</h2>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Faculty Member
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Credential
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Institution
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Date
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {mockCredentials.map((credential) => (
-                <tr key={credential.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {credential.facultyName}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {credential.credentialType}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {credential.institution}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <StatusBadge status={credential.status} />
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {credential.submittedDate}
-                  </td>
+        {loading ? (
+          <div className="p-8 text-center text-gray-500">Loading credentials...</div>
+        ) : credentials.length === 0 ? (
+          <div className="p-8 text-center text-gray-500">
+            <p>No credentials found.</p>
+            <Link to="/submit" className="text-blue-600 hover:underline mt-2 inline-block">
+              Submit your first credential
+            </Link>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Faculty Member
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Credential
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Issuing Body
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Date
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-gray-200">
+                {credentials.map((credential) => (
+                  <tr key={credential.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div>
+                        <p className="text-sm font-medium text-gray-900">{credential.faculty_name}</p>
+                        <p className="text-xs text-gray-500">{credential.institution}</p>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                      {credential.credential_type}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                      {credential.issuing_body}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <StatusBadge status={credential.status} />
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {new Date(credential.created_at).toLocaleDateString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -143,22 +191,28 @@ function StatCard({ label, value, icon }: { label: string; value: string; icon: 
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const styles = {
-    verified: 'bg-green-100 text-green-800',
+  const styles: Record<string, string> = {
+    approved: 'bg-green-100 text-green-800',
     pending: 'bg-yellow-100 text-yellow-800',
     rejected: 'bg-red-100 text-red-800',
   }
 
-  const icons = {
-    verified: <CheckCircle className="h-3 w-3" />,
+  const icons: Record<string, React.ReactNode> = {
+    approved: <CheckCircle className="h-3 w-3" />,
     pending: <Clock className="h-3 w-3" />,
     rejected: <XCircle className="h-3 w-3" />,
   }
 
+  const labels: Record<string, string> = {
+    approved: 'Approved',
+    pending: 'Pending',
+    rejected: 'Rejected',
+  }
+
   return (
-    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${styles[status as keyof typeof styles]}`}>
-      {icons[status as keyof typeof icons]}
-      {status.charAt(0).toUpperCase() + status.slice(1)}
+    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${styles[status] || styles.pending}`}>
+      {icons[status] || icons.pending}
+      {labels[status] || status}
     </span>
   )
 }
