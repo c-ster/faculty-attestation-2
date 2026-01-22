@@ -19,6 +19,7 @@ const ADMIN_EMAILS = [
   'admin@faculty-attestation.com',
   'craig@vachon.com',
   'craigvachon@gmail.com',
+  'cvachon@npsfoundation.org',
 ]
 
 function checkIsAdmin(user: User | null): boolean {
