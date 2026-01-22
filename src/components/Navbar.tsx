@@ -1,9 +1,17 @@
-import { Link } from 'react-router-dom'
-import { GraduationCap, Menu, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { GraduationCap, Menu, X, LogOut, User } from 'lucide-react'
 import { useState } from 'react'
+import { useAuth } from '../contexts/AuthContext'
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
+  const { user, signOut } = useAuth()
+  const navigate = useNavigate()
+
+  const handleSignOut = async () => {
+    await signOut()
+    navigate('/')
+  }
 
   return (
     <nav className="bg-white border-b border-gray-200">
@@ -30,9 +38,29 @@ export function Navbar() {
             <Link to="/admin" className="text-gray-600 hover:text-gray-900 transition-colors">
               Admin
             </Link>
-            <button className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
-              Sign In
-            </button>
+
+            {user ? (
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-gray-600 flex items-center gap-1">
+                  <User className="h-4 w-4" />
+                  {user.email?.split('@')[0]}
+                </span>
+                <button
+                  onClick={handleSignOut}
+                  className="flex items-center gap-1 text-gray-600 hover:text-gray-900 transition-colors"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
+                </button>
+              </div>
+            ) : (
+              <Link
+                to="/signin"
+                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Sign In
+              </Link>
+            )}
           </div>
 
           {/* Mobile menu button */}
@@ -60,9 +88,28 @@ export function Navbar() {
             <Link to="/admin" className="block text-gray-600 hover:text-gray-900">
               Admin
             </Link>
-            <button className="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
-              Sign In
-            </button>
+
+            {user ? (
+              <>
+                <div className="text-sm text-gray-600 py-2 border-t border-gray-200">
+                  Signed in as {user.email}
+                </div>
+                <button
+                  onClick={handleSignOut}
+                  className="w-full flex items-center justify-center gap-2 bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/signin"
+                className="block w-full text-center bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+              >
+                Sign In
+              </Link>
+            )}
           </div>
         </div>
       )}
