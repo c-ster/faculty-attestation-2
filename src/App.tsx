@@ -5,6 +5,7 @@ import { Home } from './pages/Home'
 import { Dashboard } from './pages/Dashboard'
 import { SubmitCredential } from './pages/SubmitCredential'
 import { Verify } from './pages/Verify'
+import { Admin } from './pages/Admin'
 import './index.css'
 
 function App() {
@@ -18,6 +19,7 @@ function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/submit" element={<SubmitCredential />} />
             <Route path="/verify" element={<Verify />} />
+            <Route path="/admin" element={<Admin />} />
           </Routes>
         </main>
         <Footer />
