@@ -8,6 +8,7 @@ import { SubmitCredential } from './pages/SubmitCredential'
 import { Verify } from './pages/Verify'
 import { Admin } from './pages/Admin'
 import { SignIn } from './pages/SignIn'
+import { ResetPassword } from './pages/ResetPassword'
 import './index.css'
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
               <Route path="/verify" element={<Verify />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/signin" element={<SignIn />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
             </Routes>
           </main>
           <Footer />
