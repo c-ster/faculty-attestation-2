@@ -1,7 +1,10 @@
 import { useState } from 'react'
-import { Upload, FileText } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { Upload, FileText, CheckCircle, AlertCircle } from 'lucide-react'
+import { supabase } from '../integrations/supabase/client'
 
 export function SubmitCredential() {
+  const navigate = useNavigate()
   const [formData, setFormData] = useState({
     facultyName: '',
     email: '',
@@ -13,16 +16,60 @@ export function SubmitCredential() {
     credentialId: '',
     description: '',
   })
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // TODO: Implement submission logic
-    console.log('Submitting:', formData)
-    alert('Credential submitted for verification!')
+    setSubmitting(true)
+    setError(null)
+
+    try {
+      const { error: insertError } = await supabase
+        .from('credentials')
+        .insert({
+          faculty_name: formData.facultyName,
+          email: formData.email,
+          institution: formData.institution,
+          credential_type: formData.credentialType,
+          issuing_body: formData.issuingBody,
+          issue_date: formData.issueDate,
+          expiration_date: formData.expirationDate || null,
+          notes: formData.description || null,
+          status: 'pending',
+        })
+
+      if (insertError) throw insertError
+
+      setSuccess(true)
+      setTimeout(() => {
+        navigate('/dashboard')
+      }, 2000)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to submit credential')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
+  }
+
+  if (success) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="bg-green-50 border border-green-200 rounded-xl p-8 text-center">
+          <CheckCircle className="h-16 w-16 text-green-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-green-800 mb-2">Credential Submitted!</h2>
+          <p className="text-green-600 mb-4">
+            Your credential has been submitted for verification. You'll be notified once it's reviewed.
+          </p>
+          <p className="text-sm text-green-500">Redirecting to dashboard...</p>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -33,6 +80,16 @@ export function SubmitCredential() {
           Fill out the form below to submit a faculty credential for verification
         </p>
       </div>
+
+      {error && (
+        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3">
+          <AlertCircle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="font-medium text-red-800">Submission failed</p>
+            <p className="text-sm text-red-600">{error}</p>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-gray-200 p-6 space-y-6">
         {/* Faculty Information */}
@@ -104,12 +161,12 @@ export function SubmitCredential() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="">Select type...</option>
-                <option value="doctorate">Doctorate Degree</option>
-                <option value="masters">Master's Degree</option>
-                <option value="certification">Professional Certification</option>
-                <option value="license">Professional License</option>
-                <option value="teaching">Teaching Credential</option>
-                <option value="other">Other</option>
+                <option value="Doctorate Degree">Doctorate Degree</option>
+                <option value="Master's Degree">Master's Degree</option>
+                <option value="Professional Certification">Professional Certification</option>
+                <option value="Professional License">Professional License</option>
+                <option value="Teaching Credential">Teaching Credential</option>
+                <option value="Other">Other</option>
               </select>
             </div>
             <div>
@@ -214,9 +271,10 @@ export function SubmitCredential() {
           </button>
           <button
             type="submit"
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            disabled={submitting}
+            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Submit for Verification
+            {submitting ? 'Submitting...' : 'Submit for Verification'}
           </button>
         </div>
       </form>
