@@ -6,6 +6,7 @@ type AuthContextType = {
   user: User | null
   session: Session | null
   loading: boolean
+  isAdmin: boolean
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>
   signUp: (email: string, password: string) => Promise<{ error: Error | null }>
   signOut: () => Promise<void>
@@ -13,16 +14,36 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
+// Admin emails - in production, this would come from database or user metadata
+const ADMIN_EMAILS = [
+  'admin@faculty-attestation.com',
+  'craig@vachon.com',
+  'craigvachon@gmail.com',
+]
+
+function checkIsAdmin(user: User | null): boolean {
+  if (!user) return false
+
+  // Check user metadata first (set via Supabase dashboard or API)
+  const role = user.app_metadata?.role || user.user_metadata?.role
+  if (role === 'admin') return true
+
+  // Fall back to email check
+  return ADMIN_EMAILS.includes(user.email?.toLowerCase() || '')
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
+  const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
       setUser(session?.user ?? null)
+      setIsAdmin(checkIsAdmin(session?.user ?? null))
       setLoading(false)
     })
 
@@ -30,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session)
       setUser(session?.user ?? null)
+      setIsAdmin(checkIsAdmin(session?.user ?? null))
       setLoading(false)
     })
 
@@ -51,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, isAdmin, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   )

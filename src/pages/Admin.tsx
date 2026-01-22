@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
+import { Navigate } from 'react-router-dom'
 import { supabase } from '../integrations/supabase/client'
-import { CheckCircle, XCircle, Clock, Eye, Filter, RefreshCw } from 'lucide-react'
+import { useAuth } from '../contexts/AuthContext'
+import { CheckCircle, XCircle, Clock, Eye, Filter, RefreshCw, ShieldAlert } from 'lucide-react'
 
 type CredentialStatus = 'pending' | 'approved' | 'rejected'
 
@@ -18,12 +20,38 @@ type Credential = {
 }
 
 export function Admin() {
+  const { user, isAdmin, loading: authLoading } = useAuth()
   const [credentials, setCredentials] = useState<Credential[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<CredentialStatus | 'all'>('all')
   const [selectedCredential, setSelectedCredential] = useState<Credential | null>(null)
   const [updating, setUpdating] = useState<string | null>(null)
+
+  // Redirect non-admins
+  if (authLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-16 text-center">
+        <p className="text-gray-500">Loading...</p>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return <Navigate to="/signin" replace />
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="text-center">
+          <ShieldAlert className="h-16 w-16 text-red-400 mx-auto mb-4" />
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">Access Denied</h1>
+          <p className="text-gray-600">You don't have permission to access the admin dashboard.</p>
+        </div>
+      </div>
+    )
+  }
 
   const fetchCredentials = async () => {
     setLoading(true)

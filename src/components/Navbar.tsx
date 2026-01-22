@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext'
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
-  const { user, signOut } = useAuth()
+  const { user, isAdmin, signOut } = useAuth()
   const navigate = useNavigate()
 
   const handleSignOut = async () => {
@@ -35,9 +35,11 @@ export function Navbar() {
             <Link to="/verify" className="text-gray-600 hover:text-gray-900 transition-colors">
               Verify
             </Link>
-            <Link to="/admin" className="text-gray-600 hover:text-gray-900 transition-colors">
-              Admin
-            </Link>
+            {isAdmin && (
+              <Link to="/admin" className="text-gray-600 hover:text-gray-900 transition-colors">
+                Admin
+              </Link>
+            )}
 
             {user ? (
               <div className="flex items-center gap-3">
@@ -85,9 +87,11 @@ export function Navbar() {
             <Link to="/verify" className="block text-gray-600 hover:text-gray-900">
               Verify
             </Link>
-            <Link to="/admin" className="block text-gray-600 hover:text-gray-900">
-              Admin
-            </Link>
+            {isAdmin && (
+              <Link to="/admin" className="block text-gray-600 hover:text-gray-900">
+                Admin
+              </Link>
+            )}
 
             {user ? (
               <>
